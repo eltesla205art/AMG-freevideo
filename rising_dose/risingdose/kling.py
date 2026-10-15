@@ -1,6 +1,7 @@
 """Kling AI developer API: anchor stills, talking avatar and b-roll.
 
-Auth is a short-lived HS256 JWT signed with your Access Key / Secret Key.
+Auth: a Kling API key sent as a Bearer token, or a short-lived HS256 JWT
+signed with an Access Key / Secret Key pair.
 Endpoint paths and model names live in config.toml [kling] so they can be
 updated when Kling changes them, without touching code. Request and response
 fields match the Kling API reference (kling.ai/document-api), checked 2026-10-15.
@@ -8,6 +9,7 @@ fields match the Kling API reference (kling.ai/document-api), checked 2026-10-15
 
 import base64
 import io
+import os
 import time
 from pathlib import Path
 
@@ -18,6 +20,14 @@ from .config import PipelineError, log, secret
 
 
 def _token() -> str:
+    """Bearer token: a Kling API key ("api-…") is sent as is; an Access Key / Secret Key
+    pair is signed into a short-lived HS256 JWT."""
+    api_key = os.environ.get("KLING_API_KEY", "").strip()
+    access = os.environ.get("KLING_ACCESS_KEY", "").strip()
+    if not api_key and access.startswith("api"):
+        api_key = access
+    if api_key:
+        return api_key
     now = int(time.time())
     return jwt.encode(
         {"iss": secret("KLING_ACCESS_KEY"), "exp": now + 1800, "nbf": now - 5},

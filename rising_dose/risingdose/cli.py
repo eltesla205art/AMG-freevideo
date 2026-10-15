@@ -147,8 +147,15 @@ def cmd_run(args, cfg) -> None:
         if dry:
             log(f"[dry-run] Fish speech-to-text: {secs:.0f}s of audio")
             return
-        write_json(words_path, fish.transcribe_words(voice, cfg))
-        save("words")
+        try:
+            words = fish.transcribe_words(voice, cfg)
+            source = cfg["fish"]["asr_model"]
+        except PipelineError as e:
+            log(f"Speech-to-text unavailable ({e}). Estimating caption timing from the script instead.")
+            words = captions.estimate_words(writer.strip_tags(spoken), voice)
+            source = "estimated"
+        write_json(words_path, words)
+        save("words", source=source)
     words = read_json(words_path)
     caps = {fmt: captions.build_ass(words, fmt, cfg, work / f"captions_{fmt}.ass") for fmt in cfg["video"]["formats"]}
     if until < STEPS.index("avatar"):

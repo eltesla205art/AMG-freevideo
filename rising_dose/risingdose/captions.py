@@ -73,3 +73,49 @@ def find_story_starts(words: list[dict], stories: list[str]) -> list[float]:
         starts.append(words[found]["start"])
         pos = found + 1
     return starts
+
+
+def _speech_spans(audio: Path) -> list[tuple[float, float]]:
+    """Non-silent stretches of the voiceover, from ffmpeg silencedetect."""
+    import subprocess
+
+    from .media import duration
+
+    total = duration(audio)
+    log = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(audio), "-af", "silencedetect=n=-35dB:d=0.12", "-f", "null", "-"],
+        capture_output=True, text=True,
+    ).stderr
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", log)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
+    spans, cur = [], 0.0
+    for s, e in zip(starts, ends + [total] * (len(starts) - len(ends))):
+        if s - cur > 0.05:
+            spans.append((cur, s))
+        cur = e
+    if total - cur > 0.05:
+        spans.append((cur, total))
+    return spans or [(0.0, total)]
+
+
+def estimate_words(text: str, audio: Path) -> list[dict]:
+    """Word timings without speech-to-text: words are spread over the voiceover's
+    speaking time (pauses skipped) in proportion to their length."""
+    words = [w for w in text.split() if _norm.sub("", w.lower())]  # drop bare dashes
+    weights = [len(_norm.sub("", w.lower())) + 2 + (3 if w[-1] in ".!?…—" else 1 if w[-1] in ",;:" else 0) for w in words]
+    spans = _speech_spans(audio)
+    talk = sum(e - s for s, e in spans)
+    scale = talk / sum(weights)
+
+    def at(t: float) -> float:  # speaking-time offset -> wall-clock time
+        for s, e in spans:
+            if t <= e - s:
+                return s + t
+            t -= e - s
+        return spans[-1][1]
+
+    out, pos = [], 0.0
+    for w, wt in zip(words, weights):
+        start, pos = at(pos), pos + wt * scale
+        out.append({"text": w, "start": round(start, 3), "end": round(at(pos), 3)})
+    return out

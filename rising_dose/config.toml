@@ -26,7 +26,7 @@ cta = "Full breakdown in today's RISING Dose — link in bio."
 
 [fish]
 api_base = "https://api.fish.audio"
-tts_model = "s2.1-pro"        # "s2.1-pro-free" for the free developer tier
+tts_model = "s2.1-pro-free"   # free developer tier; "s2.1-pro" once your Fish API credit is topped up
 asr_model = "transcribe-1-pro"
 format = "mp3"
 max_bytes_per_call = 500      # free plan: 500; paid: 15000+. Text is split on sentences.
