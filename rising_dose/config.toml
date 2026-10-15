@@ -34,20 +34,24 @@ speed = 1.05                  # prosody speed; news pace
 temperature = 0.7
 
 [kling]
+# Checked against the Kling API reference (kling.ai/document-api) on 2026-10-15.
 api_base = "https://api-singapore.klingai.com"
-# Talking avatar: image + audio -> lip-synced video. Verify the path against the current
-# Kling API docs (Developer > API reference > AI Avatar) before your first paid run.
+# Talking avatar: image + audio -> lip-synced video (audio 2-300 s, <= 5 MB; image <= 10 MB).
 avatar_endpoint = "/v1/videos/avatar/image2video"
 avatar_mode = "pro"           # "std" or "pro"
 avatar_max_seconds = 300
 image_endpoint = "/v1/images/generations"
-image_model = "kling-v2"
+image_model = "kling-v3"      # "kling-v3" or "kling-v2-1"
+image_resolution = "2k"       # "1k" or "2k"
 image_reference = "face"      # "face" keeps identity, "subject" keeps the whole look
-image_fidelity = 0.6
-human_fidelity = 0.9
+image_fidelity = 0.6          # kling-v2-1 only
+human_fidelity = 0.9          # kling-v2-1 only, with image_reference = "subject"
+# Your "RISING Dose Anchor" character (created in the Kling app account). Leave "" if your
+# API key belongs to a different Kling account; the face reference image is still used.
+element_id = "324057672304532"
 t2v_endpoint = "/v1/videos/text2video"
-t2v_model = "kling-v2-1-master"
-t2v_mode = "std"
+t2v_model = "kling-v2-5-turbo"  # "kling-v2-5-turbo", "kling-v2-6" or "kling-v3"
+t2v_mode = "std"              # "std" 720p, "pro" 1080p
 poll_seconds = 15
 timeout_minutes = 40
 

@@ -96,9 +96,18 @@ attached to the run as an artifact.
 | Talking avatar (~60 s) | Kling Avatar | the largest cost; see your Kling API pricing |
 | B-roll (3 × 5 s) | Kling text-to-video | optional |
 
-## Before the first paid run
+## Kling API notes (checked against kling.ai/document-api on 2026-10-15)
 
-Kling's API changes often. Check these values in `config.toml` → `[kling]` against
-the current Kling API reference: `avatar_endpoint`, `image_model`, `t2v_model` and
-the base URL (`api-singapore.klingai.com` for global accounts). The request bodies are
-in `risingdose/kling.py` (`still_payload`, `avatar_payload`, `broll_payload`).
+- **Talking avatar:** `POST /v1/videos/avatar/image2video` takes `image`, `sound_file`, `prompt`
+  and `mode` (`std` or `pro`). Audio must be 2–300 s and at most 5 MB; the image at most 10 MB
+  (oversized stills are re-encoded to JPEG automatically).
+- **Stills:** `POST /v1/images/generations` with `kling-v3` (or `kling-v2-1`). When a reference
+  image is sent, Kling rejects `negative_prompt`, so the exclusions are added to the prompt.
+  `element_list` binds your "RISING Dose Anchor" character (`element_id` in `config.toml`).
+- **B-roll:** `POST /v1/videos/text2video` with `kling-v2-5-turbo`, `kling-v2-6` or `kling-v3`.
+- Results are polled at `GET <endpoint>/{task_id}` until `task_status` is `succeed`; the file
+  URL is in `task_result.videos[0].url` or `task_result.images[0].url`. Kling deletes results
+  after 30 days, and the pipeline downloads them immediately.
+
+The character element was created in the Kling app account. If your API key belongs to a
+different Kling account, set `element_id = ""` in `config.toml`.

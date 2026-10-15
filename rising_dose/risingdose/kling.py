@@ -2,10 +2,12 @@
 
 Auth is a short-lived HS256 JWT signed with your Access Key / Secret Key.
 Endpoint paths and model names live in config.toml [kling] so they can be
-updated when Kling changes them, without touching code.
+updated when Kling changes them, without touching code. Request and response
+fields match the Kling API reference (kling.ai/document-api), checked 2026-10-15.
 """
 
 import base64
+import io
 import time
 from pathlib import Path
 
@@ -39,6 +41,16 @@ def _req(method: str, url: str, **kw) -> dict:
 def b64(path: Path) -> str:
     """Kling accepts raw base64 (no data: prefix) or a public URL for image/audio inputs."""
     return base64.b64encode(path.read_bytes()).decode()
+
+
+def image_b64(path: Path, max_bytes: int = 10 * 1024 * 1024) -> str:
+    """Base64 of an image, re-encoded as JPEG when it is over Kling's 10 MB image limit."""
+    if path.stat().st_size <= max_bytes:
+        return b64(path)
+    from PIL import Image  # only needed for oversized stills
+    buf = io.BytesIO()
+    Image.open(path).convert("RGB").save(buf, "JPEG", quality=92)
+    return base64.b64encode(buf.getvalue()).decode()
 
 
 def submit(endpoint: str, payload: dict, cfg: dict) -> str:
@@ -75,24 +87,32 @@ def download(url: str, out: Path) -> Path:
 
 def still_payload(prompt: str, negative: str, face: Path, aspect: str, cfg: dict) -> dict:
     kc = cfg["kling"]
-    return {
+    # With a reference image Kling rejects negative_prompt, so the exclusions go in the prompt.
+    payload = {
         "model_name": kc["image_model"],
-        "prompt": prompt,
-        "negative_prompt": negative,
-        "image": b64(face),
+        "prompt": f"{prompt} Avoid: {negative}."[:2500],
+        "image": image_b64(face),
         "image_reference": kc["image_reference"],
-        "image_fidelity": kc["image_fidelity"],
-        "human_fidelity": kc["human_fidelity"],
+        "resolution": kc.get("image_resolution", "2k"),
         "aspect_ratio": aspect,
         "n": 1,
     }
+    if kc["image_model"] == "kling-v2-1":
+        payload["image_fidelity"] = kc["image_fidelity"]
+        if kc["image_reference"] == "subject":
+            payload["human_fidelity"] = kc["human_fidelity"]
+    if kc.get("element_id"):
+        payload["element_list"] = [{"element_id": int(kc["element_id"])}]
+    return payload
 
 
 def avatar_payload(still: Path, audio: Path, prompt: str, cfg: dict) -> dict:
+    if audio.stat().st_size > 5 * 1024 * 1024:
+        raise PipelineError(f"{audio.name} is over Kling's 5 MB audio limit; use a lower MP3 bitrate.")
     return {
-        "image": b64(still),
+        "image": image_b64(still),
         "sound_file": b64(audio),
-        "prompt": prompt,
+        "prompt": prompt[:2500],
         "mode": cfg["kling"]["avatar_mode"],
     }
 
@@ -101,11 +121,12 @@ def broll_payload(prompt: str, aspect: str, cfg: dict) -> dict:
     kc = cfg["kling"]
     return {
         "model_name": kc["t2v_model"],
-        "prompt": prompt,
+        "prompt": prompt[:2500],
         "negative_prompt": "text, letters, logo, watermark, people, faces, blurry, low quality",
         "duration": "5",
         "aspect_ratio": aspect,
         "mode": kc["t2v_mode"],
+        "sound": "off",
     }
 
 
