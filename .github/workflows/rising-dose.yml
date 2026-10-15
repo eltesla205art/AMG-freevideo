@@ -1,0 +1,70 @@
+name: RISING Dose video
+# Builds the 60-second talking-avatar short for each newsletter edition.
+# Scheduled runs only happen when the repository variable RISING_DOSE_AUTORUN is "true"
+# (Settings → Secrets and variables → Actions → Variables), so nothing spends credits by surprise.
+# Required secrets: FISH_API_KEY, FISH_VOICE_ID, KLING_ACCESS_KEY, KLING_SECRET_KEY, ANTHROPIC_API_KEY.
+on:
+  schedule:
+    - cron: '20 12 * * *'   # 08:20 New York (EDT) — The Morning Rise
+    - cron: '20 16 * * *'   # 12:20 New York (EDT) — The Midday Dose
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Edition'
+        type: choice
+        options: [morning, midday, evening]
+        default: morning
+      match:
+        description: 'Optional: pick the newest post whose title contains this text'
+        required: false
+      no_broll:
+        description: 'Skip Kling b-roll cutaways'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rising-dose-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  video:
+    if: github.event_name == 'workflow_dispatch' || vars.RISING_DOSE_AUTORUN == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: rising_dose
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ffmpeg and fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-inter
+      - run: pip install -r requirements.txt
+      - name: Build video
+        env:
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+          FISH_VOICE_ID: ${{ secrets.FISH_VOICE_ID }}
+          KLING_ACCESS_KEY: ${{ secrets.KLING_ACCESS_KEY }}
+          KLING_SECRET_KEY: ${{ secrets.KLING_SECRET_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EDITION: ${{ inputs.edition || (github.event.schedule == '20 16 * * *' && 'midday' || 'morning') }}
+          MATCH: ${{ inputs.match }}
+          NO_BROLL: ${{ inputs.no_broll && 'yes' || '' }}
+        run: |
+          args=(--edition "$EDITION" --out outputs/run)
+          [ -n "$MATCH" ] && args+=(--match "$MATCH")
+          [ -n "$NO_BROLL" ] && args+=(--no-broll)
+          ./rd run "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rising-dose-${{ github.run_number }}
+          path: |
+            rising_dose/outputs/run/*.mp4
+            rising_dose/outputs/run/*.json
+            rising_dose/outputs/run/*.ass
+            rising_dose/outputs/run/post_caption.txt
+          retention-days: 14
+          if-no-files-found: warn

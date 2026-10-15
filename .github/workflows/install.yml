@@ -9,9 +9,11 @@ on:
     paths-ignore:
       - '**/*.md'
       - '.github/**'
+      - 'rising_dose/**'
   pull_request:
     paths-ignore:
       - '**/*.md'
+      - 'rising_dose/**'
   workflow_dispatch:
     inputs:
       release:

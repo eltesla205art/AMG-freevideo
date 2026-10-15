@@ -1,0 +1,63 @@
+{
+  "kling_element": {
+    "id": "324057672304532",
+    "name": "RISING Dose Anchor",
+    "note": "Character lock: front headshot (cover) + left/right profile + full body. Reference it as <<<324057672304532>>> with elements=[{id, bindName}] on Kling image/video tools."
+  },
+  "stills": {
+    "presenter_9x16": {
+      "file": "presenter_9x16.png",
+      "generation_id": "AbZeTLpTbQoqI61QwZGUbc6we_vXImK-_DornJKJzqMvqvS4xKqKqvVw00O-PBfmzL1S-cQ1",
+      "source": "Kling MCP image_to_image",
+      "model": "kling-image-v3_0_omni",
+      "img_resolution": "2k",
+      "aspect_ratio": "9:16",
+      "element_id": "324057672304532",
+      "image_1": "assets/reference/headshot_front.jpg",
+      "prompt_template": "Photorealistic vertical medium shot of the man in the reference photo as a confident AI news anchor, exact same face, skin tone, long dark-brown locs and black head wrap, gold Hamsa-hand pendant on a fine gold chain, small stud earrings. He wears a dark charcoal blazer over a black crew-neck tee, faces the camera directly, mouth closed and relaxed, calm confident expression. Dark premium broadcast studio behind him: black walls with glowing gold circuit-board traces and a large softly glowing gold rising-sun emblem whose rays end in circuit nodes. Cinematic warm gold rim light, soft key light on face, sharp focus on eyes, shallow depth of field, ultra-detailed natural skin texture, broadcast news photography. Head and shoulders in upper half of frame, empty space in lower third.",
+      "prompt_note": "Sent with 'the man in the reference photo' replaced by '<<<324057672304532>>> (exact same face as 图片1)' and the negative prompt folded in as 'No text, no letters, no logos, no beauty filter, not a cartoon.' (this model has no negative_prompt field).",
+      "created": "2026-10-15"
+    },
+    "hero_16x9": {
+      "file": "hero_16x9.png",
+      "generation_id": "ATveUU2Kcl4NLTvI9AK6r4fcGAEg00wqfvtxI_bb_9mAohhLxXNR-2i3eSGTH7wYt2vdMu_S",
+      "source": "Kling MCP image_to_image",
+      "model": "kling-image-v3_0_omni",
+      "img_resolution": "2k",
+      "aspect_ratio": "16:9",
+      "element_id": "324057672304532",
+      "image_1": "assets/reference/headshot_front.jpg",
+      "prompt_template": "Photorealistic medium shot of the man in the reference photo, exact same face, skin tone, long dark-brown locs, black head wrap and gold Hamsa pendant, seated at a sleek dark news desk in a premium broadcast studio, looking into the camera. Dark charcoal blazer over black tee. Black walls with glowing gold circuit-board traces, large stylized gold rising-sun motif on the back wall. Cinematic warm gold rim light from the left, soft key light on the face, shallow depth of field, ultra-detailed skin texture, 8k broadcast news photography.",
+      "prompt_note": "Sent with 'the man in the reference photo' replaced by '<<<324057672304532>>> (exact same face as 图片1)' and the negative prompt folded in as 'No text, no letters, no logos, no beauty filter, not a cartoon.' (this model has no negative_prompt field).",
+      "created": "2026-10-15"
+    },
+    "closeup_16x9": {
+      "file": "closeup_16x9.png",
+      "generation_id": "ATanESlNIAquVg0-bbDacFEpW5lTnW759z_a_Qb9x92KBW8YH89b9-nT1dROD0XFO7RW7Fas",
+      "source": "Kling MCP image_to_image",
+      "model": "kling-image-v3_0_omni",
+      "img_resolution": "2k",
+      "aspect_ratio": "16:9",
+      "element_id": "324057672304532",
+      "image_1": "assets/reference/headshot_front.jpg",
+      "prompt_template": "Photorealistic tight close-up of the man in the reference photo, exact same face, skin tone, locs and black head wrap, slight confident smile, looking into the camera. Charcoal blazer collar and black tee visible, gold Hamsa pendant just in frame. Dark studio background with out-of-focus gold circuit lights and a warm rising-sun glow. Dramatic but warm cinematic lighting, sharp focus on eyes, ultra-detailed, broadcast interview framing.",
+      "prompt_note": "Sent with 'the man in the reference photo' replaced by '<<<324057672304532>>> (exact same face as 图片1)' and the negative prompt folded in as 'No text, no letters, no logos, no beauty filter, not a cartoon.' (this model has no negative_prompt field).",
+      "created": "2026-10-15",
+      "prompt_sent": "Photorealistic tight close-up of <<<324057672304532>>> (exact same face as 图片1), smiling warmly at the camera: a genuine, friendly, confident smile with lips gently parted, eyes smiling too. Identical face, skin tone, long dark-brown locs and black head wrap, small stud earrings. Charcoal blazer collar and black tee visible, gold Hamsa pendant just in frame. Dark studio background with out-of-focus gold circuit lights and a warm rising-sun glow. Warm cinematic lighting, soft flattering key light, sharp focus on eyes, natural realistic skin texture (not exaggerated), broadcast interview framing. No text, no letters, no logos, no beauty filter, not a cartoon.",
+      "note": "Regenerated at owner request with a smile."
+    },
+    "closeup_16x9_serious": {
+      "file": "closeup_16x9_serious.png",
+      "generation_id": "AfKjXVtHkuOx-kmXXsFsqvtuplwaBr-hEvvB0ncvLqQqDLbQSudV2guSKUnx09GD8EpooPCT",
+      "source": "Kling MCP image_to_image",
+      "model": "kling-image-v3_0_omni",
+      "img_resolution": "2k",
+      "aspect_ratio": "16:9",
+      "element_id": "324057672304532",
+      "image_1": "assets/reference/headshot_front.jpg",
+      "prompt_template": "Photorealistic tight close-up of the man in the reference photo, exact same face, skin tone, locs and black head wrap, slight confident smile, looking into the camera. Charcoal blazer collar and black tee visible, gold Hamsa pendant just in frame. Dark studio background with out-of-focus gold circuit lights and a warm rising-sun glow. Dramatic but warm cinematic lighting, sharp focus on eyes, ultra-detailed, broadcast interview framing.",
+      "prompt_note": "Sent with 'the man in the reference photo' replaced by '<<<324057672304532>>> (exact same face as 图片1)' and the negative prompt folded in as 'No text, no letters, no logos, no beauty filter, not a cartoon.' (this model has no negative_prompt field).",
+      "created": "2026-10-15"
+    }
+  }
+}

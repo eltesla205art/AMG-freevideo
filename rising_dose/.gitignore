@@ -1,0 +1,5 @@
+outputs/
+.env
+# Raw voice recordings stay on your machine (Fish Audio keeps the trained voice).
+assets/voice_samples/*
+!assets/voice_samples/README.md
