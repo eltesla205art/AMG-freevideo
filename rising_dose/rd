@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# RISING Dose video pipeline launcher. Usage: ./rd --help
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}" exec "${PYTHON:-python3}" -m risingdose "$@"

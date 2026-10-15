@@ -1,0 +1,62 @@
+# RISING Dose video pipeline settings. Secrets live in .env (see .env.example).
+
+[brand]
+name = "RISING Dose"
+presented_by = "Presented by AMG"
+url = "risingdose.substack.com"
+gold = "E7B546"            # RGB hex, no '#'
+white = "FFFFFF"
+black = "000000"
+logo_square = "assets/brand/logo_square.png"   # your official logo (square)
+cover_16x9 = "assets/brand/cover_16x9.png"     # your official 16:9 cover card
+font = "Inter"             # any font installed on the machine running ffmpeg
+font_bold = "Inter Display"
+
+[edition]
+feed_url = "https://risingdose.substack.com/feed"
+# Edition names keyed by --edition; used in the hook line.
+names = { morning = "The Morning Rise", midday = "The Midday Dose", evening = "The Evening Dose" }
+
+[script]
+model = "claude-opus-5-5"
+min_words = 130
+max_words = 150
+max_stories = 3
+cta = "Full breakdown in today's RISING Dose — link in bio."
+
+[fish]
+api_base = "https://api.fish.audio"
+tts_model = "s2.1-pro"        # "s2.1-pro-free" for the free developer tier
+asr_model = "transcribe-1-pro"
+format = "mp3"
+max_bytes_per_call = 500      # free plan: 500; paid: 15000+. Text is split on sentences.
+speed = 1.05                  # prosody speed; news pace
+temperature = 0.7
+
+[kling]
+api_base = "https://api-singapore.klingai.com"
+# Talking avatar: image + audio -> lip-synced video. Verify the path against the current
+# Kling API docs (Developer > API reference > AI Avatar) before your first paid run.
+avatar_endpoint = "/v1/videos/avatar/image2video"
+avatar_mode = "pro"           # "std" or "pro"
+avatar_max_seconds = 300
+image_endpoint = "/v1/images/generations"
+image_model = "kling-v2"
+image_reference = "face"      # "face" keeps identity, "subject" keeps the whole look
+image_fidelity = 0.6
+human_fidelity = 0.9
+t2v_endpoint = "/v1/videos/text2video"
+t2v_model = "kling-v2-1-master"
+t2v_mode = "std"
+poll_seconds = 15
+timeout_minutes = 40
+
+[video]
+presenter_still = "assets/anchor/presenter_9x16.png"   # created by `rd stills`
+fps = 30
+intro_seconds = 1.8
+outro_seconds = 3.0
+broll = true                  # Kling text-to-video cutaways (adds credits)
+broll_seconds = 3.0           # how much of each 5 s clip is cut in
+captions_words_per_line = 3
+formats = ["9x16", "16x9"]
