@@ -148,7 +148,9 @@ def cmd_run(args, cfg) -> None:
             log(f"[dry-run] Fish speech-to-text: {secs:.0f}s of audio")
             return
         try:
-            words = fish.transcribe_words(voice, cfg)
+            heard = fish.transcribe_words(voice, cfg)
+            write_json(work / "words_heard.json", heard)
+            words = captions.align_to_script(writer.strip_tags(spoken), heard)
             source = cfg["fish"]["asr_model"]
         except PipelineError as e:
             log(f"Speech-to-text unavailable ({e}). Estimating caption timing from the script instead.")
