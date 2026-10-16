@@ -1,0 +1,18 @@
+{
+  "name": "amg",
+  "owner": {
+    "name": "AMG",
+    "email": "kombineminds@gmail.com"
+  },
+  "metadata": {
+    "description": "AMG's Claude Code plugins"
+  },
+  "plugins": [
+    {
+      "name": "postiz",
+      "source": "./plugins/postiz",
+      "description": "Schedule and publish social media posts on 30+ channels through Postiz (cloud or self-hosted).",
+      "category": "marketing"
+    }
+  ]
+}

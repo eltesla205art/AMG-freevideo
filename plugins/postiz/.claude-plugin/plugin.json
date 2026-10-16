@@ -1,0 +1,13 @@
+{
+  "name": "postiz",
+  "version": "0.1.0",
+  "description": "Schedule, publish and track social media posts on 30+ channels (X, LinkedIn, Instagram, TikTok, YouTube, Facebook, Threads, Bluesky, Reddit, Discord, Telegram and more) through Postiz, cloud or self-hosted.",
+  "author": {
+    "name": "AMG",
+    "email": "kombineminds@gmail.com"
+  },
+  "homepage": "https://github.com/eltesla205art/AMG-freevideo/tree/main/plugins/postiz",
+  "repository": "https://github.com/eltesla205art/AMG-freevideo",
+  "license": "AGPL-3.0",
+  "keywords": ["postiz", "social-media", "scheduler", "marketing", "mcp"]
+}
