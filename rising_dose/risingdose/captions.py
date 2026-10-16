@@ -119,3 +119,35 @@ def estimate_words(text: str, audio: Path) -> list[dict]:
         start, pos = at(pos), pos + wt * scale
         out.append({"text": w, "start": round(start, 3), "end": round(at(pos), 3)})
     return out
+
+
+def align_to_script(text: str, heard: list[dict]) -> list[dict]:
+    """Caption words spelled exactly as in the script, timed by speech-to-text.
+
+    Speech-to-text can mishear names ("Nvidia's" -> "in videos") and rewrite numbers
+    ("fifty" -> "50"). Matching runs of words take the heard timings; words in between
+    share the time of the heard words they replace, in proportion to their length."""
+    from difflib import SequenceMatcher
+
+    script = [w for w in text.split() if _norm.sub("", w.lower())]
+    if not heard:
+        return []
+    a = [_norm.sub("", w.lower()) for w in script]
+    b = [_norm.sub("", w["text"].lower()) for w in heard]
+    out: list[dict | None] = [None] * len(script)
+    for op, i1, i2, j1, j2 in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op == "equal":
+            for k in range(i2 - i1):
+                out[i1 + k] = {"text": script[i1 + k], "start": heard[j1 + k]["start"], "end": heard[j1 + k]["end"]}
+        elif i2 > i1:  # script words with no exact match: spread over the heard span
+            if j2 > j1:
+                t0, t1 = heard[j1]["start"], heard[j2 - 1]["end"]
+            else:  # nothing heard here: squeeze between neighbours
+                t0 = heard[j1 - 1]["end"] if j1 > 0 else heard[0]["start"]
+                t1 = heard[j1]["start"] if j1 < len(heard) else heard[-1]["end"]
+            weights = [len(x) + 1 for x in a[i1:i2]]
+            step, t = (t1 - t0) / sum(weights), t0
+            for k, wt in enumerate(weights):
+                out[i1 + k] = {"text": script[i1 + k], "start": round(t, 3), "end": round(t + wt * step, 3)}
+                t += wt * step
+    return [w for w in out if w]

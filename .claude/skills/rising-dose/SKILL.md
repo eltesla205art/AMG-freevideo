@@ -103,6 +103,7 @@ and the intro/outro should show the real logo. Mention `post_caption.txt` if pre
 | Kling `1002 access key not found` | Key type mismatch | `api-…` keys are sent directly; check `KLING_ACCESS_KEY` holds that key |
 | Kling `429 / 1102 Account balance not enough` | The Kling **API** balance is empty (separate from Kling app credits) | Nothing was charged. Ask the owner to buy an API resource pack, then re-run |
 | Proxy `403` / `CONNECT tunnel failed` | Sandbox network policy | Ask the owner to allow the host, then start a new session |
+| Captions show misheard words, or a story gets no b-roll | Speech-to-text misheard a name (e.g. "Nvidia's" as "in videos") | Already handled: captions take the script's spelling with speech-to-text timing (`words_heard.json` keeps the raw transcript). For runs made before this fix, `--force words --force assemble` |
 | Script word-count error | Claude's script is outside 130–150 words | Re-run with `--force script`, or edit `script.json` |
 | Plain text cards | Logo files missing | Add them to `assets/brand/` and `--force assemble` |
 
