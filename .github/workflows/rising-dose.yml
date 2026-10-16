@@ -3,6 +3,9 @@ name: RISING Dose video
 # Scheduled runs only happen when the repository variable RISING_DOSE_AUTORUN is "true"
 # (Settings → Secrets and variables → Actions → Variables), so nothing spends credits by surprise.
 # Required secrets: FISH_API_KEY, FISH_VOICE_ID, KLING_ACCESS_KEY, KLING_SECRET_KEY, ANTHROPIC_API_KEY.
+# Social posting through Postiz is off unless asked for: secret POSTIZ_API_KEY (and variable
+# POSTIZ_API_URL when self-hosted), then pick "post" when running by hand, or set the variable
+# RISING_DOSE_POST_MODE to draft | schedule | now for the scheduled runs.
 on:
   schedule:
     - cron: '20 12 * * *'   # 08:20 New York (EDT) — The Morning Rise
@@ -21,6 +24,11 @@ on:
         description: 'Skip Kling b-roll cutaways'
         type: boolean
         default: false
+      post:
+        description: 'Share through Postiz when done'
+        type: choice
+        options: ['off', draft, schedule, now]
+        default: 'off'
 permissions:
   contents: read
 concurrency:
@@ -57,6 +65,19 @@ jobs:
           [ -n "$MATCH" ] && args+=(--match "$MATCH")
           [ -n "$NO_BROLL" ] && args+=(--no-broll)
           ./rd run "${args[@]}"
+      - name: Share via Postiz
+        if: (github.event_name == 'workflow_dispatch' && inputs.post || vars.RISING_DOSE_POST_MODE || 'off') != 'off'
+        env:
+          POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
+          POSTIZ_API_URL: ${{ vars.POSTIZ_API_URL }}
+          EDITION: ${{ inputs.edition || (github.event.schedule == '20 16 * * *' && 'midday' || 'morning') }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.post || vars.RISING_DOSE_POST_MODE }}
+        run: |
+          if [ -z "$POSTIZ_API_KEY" ]; then
+            echo "::error::Add the POSTIZ_API_KEY repository secret to share through Postiz."
+            exit 1
+          fi
+          ./rd post --edition "$EDITION" --out outputs/run --mode "$MODE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

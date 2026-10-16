@@ -74,6 +74,31 @@ Output goes to `outputs/<date>-<edition>/`: `final_9x16.mp4`, `final_16x9.mp4`,
 - **Stop early:** `--until script` writes only the script so you can review it first.
 - **No b-roll:** `--no-broll`, or set `broll = false` in `config.toml`.
 
+## Sharing on social media (Postiz)
+
+The finished video can go straight to your socials through [Postiz](https://postiz.com),
+using the Postiz plugin in `plugins/postiz/`. Add `POSTIZ_API_KEY` (Postiz → Settings →
+Developers → Public API) to `.env`, plus `POSTIZ_API_URL` if you self-host, then:
+
+```
+./rd post --edition morning --dry-run        # channels, text and time; posts nothing
+./rd post --edition morning                  # [social] mode, "draft" by default
+./rd post --edition morning --mode schedule --at 2026-10-17T08:45:00-04:00
+./rd run --edition morning --post            # build, then share
+```
+
+- **Channels:** every connected channel of the providers in `[social] providers`
+  (TikTok, YouTube, Instagram, X by default), or exact channel ids in `ids`. Disabled
+  channels are skipped with a note. `[social.format]` picks the 9:16 or 16:9 render.
+- **Text:** `caption_post` from the script plus the newsletter link, trimmed per channel
+  to its character limit; YouTube gets the title `"{edition} | {headline}"`.
+- **Settings:** `[social.settings.<provider>]` (TikTok privacy, YouTube visibility, …).
+  The AI-generated labels are on for TikTok and X because the anchor is an AI avatar.
+- **Modes:** `draft` waits in Postiz for you to approve; `schedule` posts at
+  now + `schedule_delay_minutes` (or `--at`); `now` publishes immediately.
+- **No double posts:** each post is saved in `social.json`; re-running skips channels
+  already done, so a partial failure is fixed by re-running. `--force` posts again.
+
 ## Full automation (GitHub Actions)
 
 `.github/workflows/rising-dose.yml` runs twice daily (08:20 and 12:20 New York time)
@@ -85,6 +110,9 @@ attached to the run as an artifact.
 2. Commit `assets/anchor/presenter_9x16.png` and your logo files.
 3. Run it manually once and check the result.
 4. Turn on the schedule: add the repository **variable** `RISING_DOSE_AUTORUN = true`.
+5. Optional, social posting: add the secret `POSTIZ_API_KEY` (and the variable
+   `POSTIZ_API_URL` when self-hosted). Pick **post** on a manual run, or set the variable
+   `RISING_DOSE_POST_MODE` to `draft`, `schedule` or `now` for the scheduled runs.
 
 ## Approximate cost per 60-second video
 

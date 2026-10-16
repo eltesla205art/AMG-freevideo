@@ -107,7 +107,12 @@ explicit request.
 
 ## 5. Sharing a RISING Dose / AMG video
 
-After the pipeline renders `final.mp4`, post it as a vertical short: TikTok
+The RISING Dose pipeline has this built in: `cd rising_dose && ./rd post --edition
+<morning|midday> --dry-run`, then without `--dry-run` (mode from `[social]` in
+`rising_dose/config.toml`, `draft` by default; `--mode schedule|now` to override).
+It picks the channels, trims the caption per platform, sets the provider settings and
+records posts in `social.json` so nothing is posted twice. Prefer it over hand-built
+posts for an edition. For any other video, post it as a vertical short: TikTok
 (`privacy_level`, `duet`, `stitch`, `comment`, `autoAddMusic`, `brand_content_toggle`,
 `brand_organic_toggle`, `content_posting_method`), YouTube Shorts (`title`,
 `type: public`), Instagram (`post_type: post`, reels from video) and X. Upload the

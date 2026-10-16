@@ -64,3 +64,51 @@ broll = true                  # Kling text-to-video cutaways (adds credits)
 broll_seconds = 3.0           # how much of each 5 s clip is cut in
 captions_words_per_line = 3
 formats = ["9x16", "16x9"]
+
+[social]
+# Share the finished video through Postiz (plugins/postiz). Needs POSTIZ_API_KEY in .env.
+# Runs with `./rd post` or `./rd run --post`; never on its own.
+mode = "draft"                 # "draft" (review in Postiz first), "schedule" or "now"
+schedule_delay_minutes = 15    # schedule/draft time = now + this, so there is time to cancel
+# Which connected Postiz channels get the video: every channel of these providers
+# (identifiers from `postiz.py channels`), or exactly the channel ids in `ids`.
+providers = ["tiktok", "youtube", "instagram", "x"]
+ids = []
+text = "{caption}\n\nFull edition: {link}"   # trimmed per channel to its character limit
+youtube_title = "{edition} | {headline}"       # also {date}; max 100 chars
+tags = ["RISING Dose"]
+
+[social.format]                # which render each provider gets (default 9x16)
+youtube = "9x16"               # Shorts; "16x9" for a regular YouTube video
+linkedin = "16x9"
+linkedin-page = "16x9"
+
+# Provider settings sent with each post (see plugins/postiz/skills/postiz/references/providers.md).
+# The anchor is an AI avatar, so the AI-generated labels are on.
+[social.settings.tiktok]
+privacy_level = "PUBLIC_TO_EVERYONE"
+duet = false
+stitch = false
+comment = true
+autoAddMusic = "no"
+brand_content_toggle = false
+brand_organic_toggle = true
+content_posting_method = "DIRECT_POST"
+video_made_with_ai = true
+
+[social.settings.youtube]
+type = "public"
+selfDeclaredMadeForKids = "no"
+
+[social.settings.instagram]
+post_type = "post"
+
+[social.settings.instagram-standalone]
+post_type = "post"
+
+[social.settings.x]
+who_can_reply_post = "everyone"
+made_with_ai = true
+
+[social.settings.facebook]
+post_type = "post"

@@ -81,6 +81,21 @@ the user with the file-sharing tool. Before sending, extract a few frames with f
 and look at them: the face should match the owner, captions should sit below the face,
 and the intro/outro should show the real logo. Mention `post_caption.txt` if present.
 
+**Sharing on social media (Postiz).** `./rd post --edition <e>` sends the finished
+MP4s to the owner's Postiz channels (TikTok, YouTube Shorts, Instagram, X by default;
+see `[social]` in `config.toml`) with the caption trimmed to each platform's limit, the
+link kept, and AI-generated labels on. It needs `POSTIZ_API_KEY` (and `POSTIZ_API_URL`
+when self-hosted). Posting is public, so:
+
+- Run `./rd post --dry-run` first and show the owner the channels, text and time.
+- The default mode is `draft` (the owner reviews in Postiz). Use `--mode schedule`
+  (now + 15 min, or `--at <ISO time>`) or `--mode now` only when the owner asks.
+- Posted channels are recorded in `social.json`; a re-run skips them, so a partial
+  failure can simply be re-run. `--force` posts again, only on request.
+- `./rd run ... --post` shares automatically once the video is assembled.
+
+For anything else on Postiz (calendar, deleting, analytics), use the `postiz` skill.
+
 ## 4. One-time assets (already done; redo only when asked)
 
 - **Voice clone**: recordings go in `rising_dose/assets/voice_samples/` (git-ignored),
@@ -105,6 +120,9 @@ and the intro/outro should show the real logo. Mention `post_caption.txt` if pre
 | Proxy `403` / `CONNECT tunnel failed` | Sandbox network policy | Ask the owner to allow the host, then start a new session |
 | Script word-count error | Claude's script is outside 130–150 words | Re-run with `--force script`, or edit `script.json` |
 | Plain text cards | Logo files missing | Add them to `assets/brand/` and `--force assemble` |
+| Postiz `401 Invalid API key` / `No subscription found` | Wrong key, or no Postiz Cloud plan | Ask the owner for a new key from Postiz → Settings → Developers |
+| Postiz `400` naming a channel | That platform rejected a setting or the text | Fix `[social.settings.<provider>]` or the caption, re-run `./rd post` (done channels are skipped) |
+| Postiz channel "disabled" | Its OAuth token expired | Owner reconnects it in Postiz |
 
 ## 6. Automation
 
@@ -112,7 +130,10 @@ and the intro/outro should show the real logo. Mention `post_caption.txt` if pre
 (morning / midday) and on demand, and attaches the MP4s to the run. GitHub only runs
 schedules from the default branch, and scheduled runs only fire when the repository
 variable `RISING_DOSE_AUTORUN` is `true`. The repo secrets it needs are the four
-variables in section 2.
+variables in section 2. Social posting is a separate step that runs only when asked:
+the **post** input on a manual run, or the variable `RISING_DOSE_POST_MODE`
+(`draft` / `schedule` / `now`) for scheduled runs, with the secret `POSTIZ_API_KEY`
+(and variable `POSTIZ_API_URL` if self-hosted). `social.json` is in the run artifact.
 
 ## Brand and tone (for any script, prompt or visual you write)
 

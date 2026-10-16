@@ -3,6 +3,7 @@
   rd clone-voice [samples…]          one-time: Fish Audio voice clone from your recordings
   rd stills [--only NAME]            one-time: Kling anchor stills from your headshots
   rd run --edition morning           per edition: feed -> script -> voice -> avatar -> b-roll -> MP4s
+  rd post --edition morning          share the finished MP4s through Postiz (draft/schedule/now)
 """
 
 import argparse
@@ -11,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import captions, edition, fish, kling, media, writer
+from . import captions, edition, fish, kling, media, social, writer
 from .config import PROMPTS, ROOT, PipelineError, asset, load_config, load_env, log, read_json, write_json
 
 STEPS = ["edition", "script", "voice", "words", "avatar", "broll", "assemble"]
@@ -210,6 +211,8 @@ def cmd_run(args, cfg) -> None:
         save("broll", clips=len(broll))
     if dry:
         log("[dry-run] would assemble: " + ", ".join(f"final_{f}.mp4" for f in cfg["video"]["formats"]))
+        if args.post:
+            log(f"[dry-run] would share via Postiz ({args.post_mode or cfg['social']['mode']}); see `rd post --dry-run`")
         return
 
     # 7. assembly
@@ -219,6 +222,18 @@ def cmd_run(args, cfg) -> None:
         (work / "post_caption.txt").write_text(script["caption_post"] + "\n")
     for o in outputs:
         log(f"Done: {o}  ({media.duration(o):.1f}s)")
+    if args.post:
+        social.share(work, edition_name, cfg, mode=args.post_mode or cfg["social"]["mode"])
+
+
+def cmd_post(args, cfg) -> None:
+    work = _work_dir(args)
+    if not any(work.glob("final_*.mp4")):
+        raise PipelineError(f"No final_*.mp4 in {work}. Build the video with `rd run` first (or pass --out).")
+    edition_name = cfg["edition"]["names"].get(args.edition, args.edition.title())
+    mode = args.mode or cfg["social"]["mode"]
+    log(f"Sharing {work.name} via Postiz ({mode})")
+    social.share(work, edition_name, cfg, mode=mode, at=args.at, dry=args.dry_run, force=args.force)
 
 
 def main(argv=None) -> int:
@@ -247,12 +262,22 @@ def main(argv=None) -> int:
     r.add_argument("--force", action="append", choices=STEPS, help="redo a step (repeatable)")
     r.add_argument("--no-broll", action="store_true")
     r.add_argument("--dry-run", action="store_true", help="show paid calls without making them")
+    r.add_argument("--post", action="store_true", help="share the result through Postiz when done")
+    r.add_argument("--post-mode", choices=social.MODES, help="override [social] mode for --post")
+
+    o = sub.add_parser("post", help="share a finished edition on social media through Postiz")
+    o.add_argument("--edition", default="morning", help="edition whose work dir to use (sets the title)")
+    o.add_argument("--out", help="work directory (default outputs/<date>-<edition>)")
+    o.add_argument("--mode", choices=social.MODES, help="override [social] mode in config.toml")
+    o.add_argument("--at", help="schedule time, ISO-8601 (default: now + schedule_delay_minutes)")
+    o.add_argument("--force", action="store_true", help="post again to channels already in social.json")
+    o.add_argument("--dry-run", action="store_true", help="show what would be posted without posting")
 
     args = p.parse_args(argv)
     load_env()
     cfg = load_config(args.config)
     try:
-        {"clone-voice": cmd_clone_voice, "stills": cmd_stills, "run": cmd_run}[args.cmd](args, cfg)
+        {"clone-voice": cmd_clone_voice, "stills": cmd_stills, "run": cmd_run, "post": cmd_post}[args.cmd](args, cfg)
     except PipelineError as e:
         print(f"[rd] ERROR: {e}", file=sys.stderr)
         return 1
