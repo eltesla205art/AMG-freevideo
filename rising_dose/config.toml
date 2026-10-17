@@ -63,4 +63,5 @@ outro_seconds = 3.0
 broll = true                  # Kling text-to-video cutaways (adds credits)
 broll_seconds = 3.0           # how much of each 5 s clip is cut in
 captions_words_per_line = 3
+caption_band = true          # dark blurred lower-third behind captions (also hides model-made fake subtitles)
 formats = ["9x16", "16x9"]
