@@ -73,7 +73,12 @@ def wait(endpoint: str, task_id: str, cfg: dict) -> dict:
     kc = cfg["kling"]
     deadline = time.time() + kc["timeout_minutes"] * 60
     while time.time() < deadline:
-        data = _req("GET", f"{kc['api_base']}{endpoint}/{task_id}")
+        try:
+            data = _req("GET", f"{kc['api_base']}{endpoint}/{task_id}")
+        except requests.RequestException as e:  # a dropped connection while polling is not a failed task
+            log(f"Kling status check failed ({type(e).__name__}); retrying in {kc['poll_seconds']}s")
+            time.sleep(kc["poll_seconds"])
+            continue
         status = data.get("task_status")
         if status == "succeed":
             return data.get("task_result", {})
