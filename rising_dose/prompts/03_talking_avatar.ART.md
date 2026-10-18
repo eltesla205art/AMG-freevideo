@@ -25,5 +25,5 @@ with natural, credible news-anchor delivery.
 
 ## PROMPT
 ```
-Confident warm news anchor speaking directly to camera, natural lip sync to the audio, subtle head nods on key words, natural blinking, slight shoulder movement, calm professional energy, locked-off camera with a very slow push-in, identity, wardrobe, lighting and studio background unchanged.
+Confident warm news anchor speaking directly to camera, natural lip sync to the audio, subtle head nods on key words, natural blinking, slight shoulder movement, calm professional energy, locked-off camera with a very slow push-in, identity, wardrobe, lighting and studio background unchanged. No subtitles, no captions, no on-screen text or letters anywhere in the frame.
 ```

@@ -112,6 +112,13 @@ def _main(out: Path, fmt: str, avatar: Path, voice: Path, captions: Path, broll:
              f"[a]{fill},boxblur=40:2,eq=brightness=-0.35[bg];"
              f"[b]scale=-2:{H}[fg];[bg][fg]overlay=(W-w)/2:0,setsar=1[base]")
     last = "base"
+    if v.get("caption_band", True):
+        # Soft dark lower-third behind the captions. It also hides any fake subtitles the
+        # avatar model burns into its output (Kling sometimes invents them).
+        by, bh = int(H * 0.70) // 2 * 2, int(H * 0.16) // 2 * 2
+        g += (f";[base]split[bb0][bb1];[bb1]crop={W}:{bh}:0:{by},boxblur=30:3,"
+              f"drawbox=c=black@0.55:t=fill[band];[bb0][band]overlay=0:{by}[banded]")
+        last = "banded"
     for i, (clip, start) in enumerate(broll):
         idx = 2 + i
         inputs += ["-i", str(clip)]

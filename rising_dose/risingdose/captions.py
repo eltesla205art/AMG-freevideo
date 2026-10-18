@@ -26,7 +26,8 @@ def build_ass(words: list[dict], fmt: str, cfg: dict, out: Path) -> Path:
     W, H = SIZES[fmt]
     b = cfg["brand"]
     per_line = int(cfg["video"]["captions_words_per_line"])
-    size, margin_v = (84, int(H * 0.24)) if fmt == "9x16" else (64, 80)
+    # Bottom margin centres the line in media.py's caption band (70-86% of the height).
+    size, margin_v = (84, int(H * 0.195)) if fmt == "9x16" else (64, int(H * 0.19))
     gold, white = _ass_color(b["gold"]), _ass_color(b["white"])
     lines = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "WrapStyle: 2",
@@ -48,6 +49,10 @@ def build_ass(words: list[dict], fmt: str, cfg: dict, out: Path) -> Path:
                 (f"{{\\c{gold}}}{_clean(x['text']).upper()}{{\\c{white}}}" if j == i else _clean(x["text"]).upper())
                 for j, x in enumerate(group)
             )
+            # Long words ("CONVERSATIONS") would run off a 9:16 frame: shrink that line to fit.
+            chars = len(" ".join(_clean(x["text"]) for x in group))
+            fit = int(size * (W - 160) / (chars * size * 0.52)) if chars * size * 0.52 > W - 160 else 0
+            text = (f"{{\\fs{fit}}}" if fit else "") + text
             lines.append(f"Dialogue: 0,{_ts(start)},{_ts(max(end, start + 0.05))},Cap,,0,0,0,,{text}")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out
