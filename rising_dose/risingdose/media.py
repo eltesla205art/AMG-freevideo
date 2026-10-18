@@ -115,7 +115,7 @@ def _main(out: Path, fmt: str, avatar: Path, voice: Path, captions: Path, broll:
     if v.get("caption_band", True):
         # Soft dark lower-third behind the captions. It also hides any fake subtitles the
         # avatar model burns into its output (Kling sometimes invents them).
-        by, bh = int(H * 0.70) // 2 * 2, int(H * 0.16) // 2 * 2
+        by, bh = int(H * 0.70) // 2 * 2, int(H * 0.20) // 2 * 2
         g += (f";[base]split[bb0][bb1];[bb1]crop={W}:{bh}:0:{by},boxblur=30:3,"
               f"drawbox=c=black@0.55:t=fill[band];[bb0][band]overlay=0:{by}[banded]")
         last = "banded"

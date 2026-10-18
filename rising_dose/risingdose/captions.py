@@ -26,8 +26,8 @@ def build_ass(words: list[dict], fmt: str, cfg: dict, out: Path) -> Path:
     W, H = SIZES[fmt]
     b = cfg["brand"]
     per_line = int(cfg["video"]["captions_words_per_line"])
-    # Bottom margin centres the line in media.py's caption band (70-86% of the height).
-    size, margin_v = (84, int(H * 0.195)) if fmt == "9x16" else (64, int(H * 0.19))
+    # Bottom margin centres the line in media.py's caption band (70-90% of the height).
+    size, margin_v = (84, int(H * 0.175)) if fmt == "9x16" else (64, int(H * 0.17))
     gold, white = _ass_color(b["gold"]), _ass_color(b["white"])
     lines = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "WrapStyle: 2",
