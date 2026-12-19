@@ -3,6 +3,8 @@
   rd clone-voice [samples…]          one-time: Fish Audio voice clone from your recordings
   rd stills [--only NAME]            one-time: Kling anchor stills from your headshots
   rd run --edition morning           per edition: feed -> script -> voice -> avatar -> b-roll -> MP4s
+  rd handoff --out DIR               backup: voice parts + plan for a Higgsfield avatar (Kling API down)
+  rd import --out DIR clip.mp4 …     backup: bring the finished clips back, then `rd run --out DIR`
 """
 
 import argparse
@@ -11,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import captions, edition, fish, kling, media, writer
+from . import backup, captions, edition, fish, kling, media, writer
 from .config import PROMPTS, ROOT, PipelineError, asset, load_config, load_env, log, read_json, write_json
 
 STEPS = ["edition", "script", "voice", "words", "avatar", "broll", "assemble"]
@@ -107,7 +109,7 @@ def cmd_run(args, cfg) -> None:
             save("script", source=str(src))
     else:
         ed_path = work / "edition.json"
-        if todo("edition", ed_path):
+        if todo("edition", ed_path) and todo("script", script_path):  # resuming a run with a script: no fetch
             post = edition.from_file(Path(args.edition_file)) if args.edition_file else \
                 edition.latest(cfg["edition"]["feed_url"], args.match)
             write_json(ed_path, post)
@@ -178,7 +180,11 @@ def cmd_run(args, cfg) -> None:
             return
         if not task or "avatar" in force:
             prompt = re.search(r"## PROMPT\n```\n(.*?)\n```", (PROMPTS / "03_talking_avatar.ART.md").read_text(), re.S).group(1)
-            task = kling.submit(kc["avatar_endpoint"], kling.avatar_payload(still, voice, prompt, cfg), cfg)
+            try:
+                task = kling.submit(kc["avatar_endpoint"], kling.avatar_payload(still, voice, prompt, cfg), cfg)
+            except PipelineError as e:
+                raise PipelineError(f"{e}\nBackup: `rd handoff --out {work}` prepares the voiceover for a "
+                                    f"Higgsfield avatar instead (see README, 'Backup avatar').") from None
             man["avatar_task"] = task
             write_json(work / "manifest.json", man)
         result = kling.wait(kc["avatar_endpoint"], task, cfg)
@@ -209,7 +215,9 @@ def cmd_run(args, cfg) -> None:
             if clip.exists():
                 # cut away ~2 s into the story so the viewer first sees the anchor introduce it
                 broll.append((clip, round(min(starts[i] + 2.0, secs - cfg["video"]["broll_seconds"] - 0.5), 2)))
-        save("broll", clips=len(broll))
+        if man.get("joins"):  # avatar made of several backup clips: hide each join under a cutaway
+            broll = backup.cover_joins(broll, man["joins"], secs, cfg)
+        save("broll", clips=len(broll), source=man["steps"].get("broll", {}).get("source", "kling"))
     if dry:
         log("[dry-run] would assemble: " + ", ".join(f"final_{f}.mp4" for f in cfg["video"]["formats"]))
         return
@@ -221,6 +229,24 @@ def cmd_run(args, cfg) -> None:
         (work / "post_caption.txt").write_text(script["caption_post"] + "\n")
     for o in outputs:
         log(f"Done: {o}  ({media.duration(o):.1f}s)")
+
+
+def _existing_work(args) -> Path:
+    work = Path(args.out).resolve()
+    if not (work / "manifest.json").exists():
+        raise PipelineError(f"{work} is not a run folder (no manifest.json). Run `rd run … --out {args.out} --until words` first.")
+    return work
+
+
+def cmd_handoff(args, cfg) -> None:
+    work = _existing_work(args)
+    backup.handoff(work, read_json(work / "script.json"), cfg)
+
+
+def cmd_import(args, cfg) -> None:
+    work = _existing_work(args)
+    backup.import_clips(work, [Path(c) for c in args.clips], [Path(b) for b in args.broll or []], cfg)
+    log(f"Next: rd run --edition <name> --out {args.out}   (captions from the new audio, b-roll, assembly)")
 
 
 def main(argv=None) -> int:
@@ -250,11 +276,20 @@ def main(argv=None) -> int:
     r.add_argument("--no-broll", action="store_true")
     r.add_argument("--dry-run", action="store_true", help="show paid calls without making them")
 
+    h = sub.add_parser("handoff", help="backup avatar: split the voiceover into parts for Higgsfield Intone")
+    h.add_argument("--out", required=True, help="the run's work directory")
+
+    m = sub.add_parser("import", help="backup avatar: join the finished clips into avatar.mp4")
+    m.add_argument("--out", required=True, help="the run's work directory")
+    m.add_argument("clips", nargs="+", help="avatar clips in order (one per voice part)")
+    m.add_argument("--broll", nargs="+", help="b-roll clips in story order (optional)")
+
     args = p.parse_args(argv)
     load_env()
     cfg = load_config(args.config)
     try:
-        {"clone-voice": cmd_clone_voice, "stills": cmd_stills, "run": cmd_run}[args.cmd](args, cfg)
+        {"clone-voice": cmd_clone_voice, "stills": cmd_stills, "run": cmd_run,
+         "handoff": cmd_handoff, "import": cmd_import}[args.cmd](args, cfg)
     except PipelineError as e:
         print(f"[rd] ERROR: {e}", file=sys.stderr)
         return 1

@@ -65,3 +65,13 @@ broll_seconds = 3.0           # how much of each 5 s clip is cut in
 captions_words_per_line = 3
 caption_band = true          # dark blurred lower-third behind captions (also hides model-made fake subtitles)
 formats = ["9x16", "16x9"]
+
+[backup]
+# Backup avatar route when the Kling API can't make the avatar (see `rd handoff` / `rd import`).
+provider = "higgsfield"
+avatar_model = "intone"       # Higgsfield Intone: photo + voice -> lip-synced clip, up to 30 s each
+broll_model = "auto"          # Higgsfield's default text-to-video model
+resolution = "720p"           # Intone: 720p ~210 credits per 30 s clip, 1080p ~480 (checked 2026-12-19)
+broll_seconds = 4
+max_part_seconds = 27.0       # Intone adds ~2.5 s and slows the delivery a little; output caps at 30 s
+join_pad_seconds = 0.12       # silence kept either side of each join between clips

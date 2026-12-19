@@ -1,6 +1,6 @@
 ---
 name: rising-dose
-description: Build the RISING Dose newsletter's 60-second talking-avatar news videos (the owner's own face via Kling, their cloned voice via Fish Audio, gold captions, AMG logo cards) with the pipeline in eltesla205art/AMG-freevideo. Use this whenever the user mentions RISING Dose, The Morning Rise or Midday Dose, risingdose.substack.com, "today's video", "make the newsletter video", the AI news anchor/avatar of themselves, their Fish Audio voice clone, Kling anchor stills, or the twice-daily video automation, even if they don't name the pipeline. Also use it to set up, debug, re-run, or change any step of that pipeline (script, voiceover, captions, lip-sync, b-roll, logo cards, GitHub Actions schedule).
+description: Build the RISING Dose newsletter's 60-second talking-avatar news videos (the owner's own face via Kling, their cloned voice via Fish Audio, gold captions, AMG logo cards) with the pipeline in eltesla205art/AMG-freevideo. Use this whenever the user mentions RISING Dose, The Morning Rise or Midday Dose, risingdose.substack.com, "today's video", "make the newsletter video", the AI news anchor/avatar of themselves, their Fish Audio voice clone, Kling anchor stills, or the twice-daily video automation, even if they don't name the pipeline. Also use it to set up, debug, re-run, or change any step of that pipeline (script, voiceover, captions, lip-sync, b-roll, logo cards, GitHub Actions schedule), and when the Kling API balance is empty and the avatar should be made on Higgsfield instead.
 ---
 
 # RISING Dose video pipeline
@@ -101,11 +101,48 @@ and the intro/outro should show the real logo. Mention `post_caption.txt` if pre
 | Fish `402` on TTS | No Fish API credit | `tts_model = "s2.1-pro-free"` in `config.toml` (already the default) |
 | Fish `402` on speech-to-text | No Fish API credit | The pipeline falls back to estimating word timings from the script; say captions may be slightly off until the owner adds Fish API credit |
 | Kling `1002 access key not found` | Key type mismatch | `api-…` keys are sent directly; check `KLING_ACCESS_KEY` holds that key |
-| Kling `429 / 1102 Account balance not enough` | The Kling **API** balance is empty (separate from Kling app credits) | Nothing was charged. Ask the owner to buy an API resource pack, then re-run |
+| Kling `429 / 1102 Account balance not enough` | The Kling **API** balance is empty (separate from Kling app credits) | Nothing was charged. Offer two options: the owner tops up the API, then re-run; or use the Higgsfield backup (section 5a) |
 | Proxy `403` / `CONNECT tunnel failed` | Sandbox network policy | Ask the owner to allow the host, then start a new session |
 | Captions show misheard words, or a story gets no b-roll | Speech-to-text misheard a name (e.g. "Nvidia's" as "in videos") | Already handled: captions take the script's spelling with speech-to-text timing (`words_heard.json` keeps the raw transcript). For runs made before this fix, `--force words --force assemble` |
 | Script word-count error | Claude's script is outside 130–150 words | Re-run with `--force script`, or edit `script.json` |
 | Plain text cards | Logo files missing | Add them to `assets/brand/` and `--force assemble` |
+
+## 5a. Backup avatar on Higgsfield
+
+Use this when the Kling API can't make the avatar and the owner chooses Higgsfield.
+Higgsfield is reached through its MCP connection (`mcp__higgsfield__*` tools), not
+from the pipeline. Every generation spends the owner's Higgsfield credits, so quote
+the cost first and never resubmit a failed job on your own.
+
+1. `./rd run … --out DIR --until words`, then `./rd handoff --out DIR`. This writes
+   `DIR/handoff/`: `voice_part1.mp3`, `voice_part2.mp3`, …, `presenter.jpg` and
+   `plan.json`, which holds the prompts, model, resolution and b-roll prompts.
+2. Check the balance with `balance`. If the owner hasn't said which resolution they
+   want, ask: about 210 credits per clip at 720p, 480 at 1080p, plus about 28 per
+   b-roll clip.
+3. Upload the files: `media_upload` with all of them, `curl -X PUT` each file to its
+   `upload_url` with the given Content-Type, then `media_confirm`. The network
+   allowlist needs `upload.higgsfield.ai`, `d2ol7oe51mr4n9.cloudfront.net` (uploads)
+   and `d8j0ntlcm91z4.cloudfront.net` (results). If a host is refused, propose adding
+   it with `update_environment`.
+4. Price one part with `estimate_video_cost` (model `intone`, `aspect_ratio` "9:16",
+   `resolution` from the plan, `prompt` from the plan, medias `character_images` =
+   the presenter id and `audio_references` = that part's id). Then generate part 1
+   from the `quote_ref` with `use_unlim: false`.
+5. Wait with `jobs_wait` (use a background `sleep` between checks; a clip takes about
+   5–10 minutes). Download the result and check it before making the rest:
+   transcribe its audio with `fish.transcribe_words` and make sure it says the script
+   in the owner's voice. Send it to the owner and ask if the voice sounds right.
+6. Make the remaining parts the same way. If the owner wants b-roll, use one
+   `generate_video_batch` call: model `auto`, `mode` "t2v", `duration` 4, "9:16",
+   the plan's resolution, `generate_audio` false, one request per b-roll prompt.
+7. `./rd import --out DIR part1.mp4 part2.mp4 [--broll b0.mp4 b1.mp4 b2.mp4]`, then
+   `./rd run --edition <name> --out DIR`. Check frames around each join (listed as
+   `joins` in `manifest.json`, plus the intro length): a cutaway should cover it.
+
+Intone re-performs the voice a little slower than the Fish voiceover, so the final
+video runs about 10% longer (about 65 s for a 54 s script). That is expected; `import`
+already uses the clips' own audio, so the lips match.
 
 ## 6. Automation
 
