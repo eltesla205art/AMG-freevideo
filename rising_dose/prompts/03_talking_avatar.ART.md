@@ -27,3 +27,12 @@ with natural, credible news-anchor delivery.
 ```
 Confident warm news anchor speaking directly to camera, natural lip sync to the audio, subtle head nods on key words, natural blinking, slight shoulder movement, calm professional energy, locked-off camera with a very slow push-in, identity, wardrobe, lighting and studio background unchanged. No subtitles, no captions, no on-screen text or letters anywhere in the frame.
 ```
+
+## BACKUP PROMPT
+Used by `rd handoff` for the backup avatar route (Higgsfield Intone), which takes
+a short scene description alongside the presenter still and each voice part. It
+was tested on 2026-12-19: one steady shot, the owner's look and background kept,
+natural hand gestures, and no on-screen text.
+```
+The man in the image is a news anchor speaking calmly and confidently straight to the camera in one continuous medium close-up shot, same outfit and same background as the image, natural head movement and gestures. No subtitles, no captions, no on-screen text.
+```
