@@ -147,3 +147,24 @@ def assemble(work: Path, avatar: Path, voice: Path, captions_for, broll: list[tu
             ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", "-movflags", "+faststart", str(final))
         outputs.append(final)
     return outputs
+
+
+def normalize_clip(src: Path, out: Path, fps: int = 25, width: int = 720) -> None:
+    """A base clip as MuseTalk likes it: no audio, constant 25 fps, 9:16 at `width` px wide."""
+    h = width * 16 // 9
+    ffmpeg("-i", str(src), "-an", "-vf",
+           f"scale={width}:{h}:force_original_aspect_ratio=increase,crop={width}:{h},setsar=1,fps={fps}",
+           "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", str(out))
+
+
+def loop_clip(base: Path, seconds: float, out: Path, fps: int = 25) -> None:
+    """Loop the idle base clip to `seconds`, playing it forward then backward so there is no
+    jump at the seam. Silent; MuseTalk gets the voiceover separately."""
+    pingpong = out.with_name(out.stem + "_pingpong.mp4")
+    if not pingpong.exists() or pingpong.stat().st_mtime < base.stat().st_mtime:
+        ffmpeg("-i", str(base), "-an", "-filter_complex",
+               f"[0:v]fps={fps},split[f][b];[b]reverse,trim=start_frame=1,setpts=PTS-STARTPTS[r];"
+               f"[f][r]concat=n=2:v=1:a=0[v]", "-map", "[v]",
+               "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", str(pingpong))
+    ffmpeg("-stream_loop", "-1", "-i", str(pingpong), "-an", "-t", f"{seconds + 0.2:.3f}",
+           "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-r", str(fps), str(out))
