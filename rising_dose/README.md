@@ -74,6 +74,38 @@ Output goes to `outputs/<date>-<edition>/`: `final_9x16.mp4`, `final_16x9.mp4`,
 - **Stop early:** `--until script` writes only the script so you can review it first.
 - **No b-roll:** `--no-broll`, or set `broll = false` in `config.toml`.
 
+## Backup avatar: Higgsfield (when the Kling API can't make it)
+
+The Kling API has its own balance, separate from Kling app credits. When it is empty
+(`429 / 1102 Account balance not enough`), the avatar can be made with **Higgsfield
+Intone** instead, which lip-syncs a photo to a voice recording, up to 30 s per clip.
+Higgsfield has no API key this pipeline can use, so those generations are run by hand
+on higgsfield.ai, or by an AI assistant with a Higgsfield connection. Two commands
+wrap that step:
+
+```
+./rd run --edition morning --until words            # script, voiceover, caption timing
+./rd handoff --out outputs/<date>-morning           # voice parts + presenter.jpg + plan.json
+#   make one Intone clip per voice part (photo = presenter.jpg, audio = voice_partN.mp3,
+#   9:16, 720p, prompt from plan.json), and optionally one b-roll clip per story
+./rd import --out outputs/<date>-morning avatar_1.mp4 avatar_2.mp4 --broll b0.mp4 b1.mp4 b2.mp4
+./rd run --edition morning --out outputs/<date>-morning   # captions, b-roll, assembly
+```
+
+- `handoff` cuts the voiceover into the fewest parts of at most 27 s, at a pause
+  between words (after a full sentence where it can), and writes them to `handoff/`.
+- Intone **re-performs** the voice it is given: the same words in your voice, but at a
+  slightly slower pace (a 54 s voiceover became about 60 s). The lips follow that new
+  performance, so `import` uses the clips' own audio as the voiceover. It keeps the Fish
+  version as `voice_fish.mp3` and redoes the caption timing from the new audio.
+- `import` trims the silence at each join, and `run` moves the nearest b-roll cutaway
+  over each join so the switch between clips isn't visible.
+- Cost, checked 2026-12-19: about 210 Higgsfield credits per 30 s clip at 720p (480 at
+  1080p), and about 28 per 4 s b-roll clip. A ~60 s video is two clips plus three b-roll
+  clips, about 500 credits. Settings are in `[backup]` in `config.toml`.
+- The Kling **app** (as opposed to the API) was tried too: its Omni-Reference video
+  ignored the supplied voice and invented its own speech, so it is not a backup route.
+
 ## Full automation (GitHub Actions)
 
 `.github/workflows/rising-dose.yml` runs twice daily (08:20 and 12:20 New York time)
@@ -95,6 +127,7 @@ attached to the run as an artifact.
 | Captions (~60 s) | Fish Audio `transcribe-1-pro` | <$0.01 |
 | Talking avatar (~60 s) | Kling Avatar | the largest cost; see your Kling API pricing |
 | B-roll (3 × 5 s) | Kling text-to-video | optional |
+| Backup avatar + b-roll | Higgsfield Intone / text-to-video | ~500 credits at 720p (see Backup avatar) |
 
 ## Kling API notes (checked against kling.ai/document-api on 2026-10-15)
 
