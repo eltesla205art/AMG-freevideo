@@ -2,6 +2,7 @@
 
   rd clone-voice [samples…]          one-time: Fish Audio voice clone from your recordings
   rd stills [--only NAME]            one-time: Kling anchor stills from your headshots
+  rd base-clip [--from FILE]         one-time, for MuseTalk: idle anchor clip (Kling, or import one)
   rd run --edition morning           per edition: feed -> script -> voice -> avatar -> b-roll -> MP4s
 """
 
@@ -11,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import captions, edition, fish, kling, media, writer
+from . import captions, edition, fish, kling, media, musetalk, writer
 from .config import PROMPTS, ROOT, PipelineError, asset, load_config, load_env, log, read_json, write_json
 
 STEPS = ["edition", "script", "voice", "words", "avatar", "broll", "assemble"]
@@ -68,6 +69,42 @@ def cmd_stills(args, cfg) -> None:
                         "url": url, "created": dt.datetime.now().isoformat(timespec="seconds")}
         write_json(out_dir / "stills.json", record)
         log(f"Saved {out}")
+
+
+def _prompt_block(name: str, heading: str = "PROMPT") -> str:
+    return re.search(rf"## {heading}\n```\n(.*?)\n```", (PROMPTS / name).read_text(), re.S).group(1)
+
+
+def cmd_base_clip(args, cfg) -> None:
+    """The idle anchor clip MuseTalk re-lips for every edition: made once with Kling
+    image-to-video from the presenter still, or imported from a clip made elsewhere."""
+    out = asset(cfg["video"]["base_clip"])
+    if out.exists() and not args.force:
+        log(f"{out} exists (use --force to replace it)")
+        return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if args.src:
+        src = Path(args.src)
+        if not src.exists():
+            raise PipelineError(f"{src} not found.")
+        media.normalize_clip(src, out)
+        log(f"Saved {out} ({media.duration(out):.1f}s) from {src.name}")
+        return
+    still = asset(cfg["video"]["presenter_still"])
+    if not still.exists():
+        raise PipelineError(f"{still} is missing. Run `rd stills` first.")
+    kc = cfg["kling"]
+    if args.dry_run:
+        log(f"[dry-run] Kling image-to-video {kc['i2v_model']} {kc['i2v_mode']} {kc['i2v_seconds']}s: idle base clip")
+        return
+    payload = kling.i2v_payload(still, _prompt_block("05_base_clip.ART.md"),
+                                _prompt_block("05_base_clip.ART.md", "NEGATIVE"), cfg)
+    task = kling.submit(kc["i2v_endpoint"], payload, cfg)
+    raw = out.with_name(out.stem + "_raw.mp4")
+    kling.download(kling.result_url(kling.wait(kc["i2v_endpoint"], task, cfg), "videos"), raw)
+    media.normalize_clip(raw, out)
+    raw.unlink()
+    log(f"Saved {out} ({media.duration(out):.1f}s, Kling task {task}). Check it, then commit it.")
 
 
 # ---- per-edition run -----------------------------------------------------------------------
@@ -163,10 +200,30 @@ def cmd_run(args, cfg) -> None:
     if until < STEPS.index("avatar"):
         return
 
-    # 5. talking avatar (Kling): image + voiceover -> lip-synced video
+    # 5. talking avatar: Kling Avatar (still + voice) or MuseTalk (looped base clip + voice)
     avatar = work / "avatar.mp4"
     kc = cfg["kling"]
-    if todo("avatar", avatar):
+    engine = args.lipsync or cfg["video"].get("lipsync", "kling")
+    if engine not in ("kling", "musetalk"):
+        raise PipelineError(f'lipsync must be "kling" or "musetalk", not "{engine}".')
+    if todo("avatar", avatar) and engine == "musetalk":
+        base = asset(cfg["video"]["base_clip"])
+        if not base.exists():
+            raise PipelineError(f"{base} is missing. Run `rd base-clip` once (or `rd base-clip --from clip.mp4`).")
+        pred = man.get("avatar_prediction")
+        if dry:
+            log(f"[dry-run] MuseTalk on Replicate ({cfg['musetalk']['model']}): {secs:.0f}s"
+                + (f", resume prediction {pred}" if pred else ""))
+            return
+        if not pred or "avatar" in force:
+            looped = work / "base_looped.mp4"
+            media.loop_clip(base, secs, looped)
+            pred = musetalk.submit(looped, voice, cfg)
+            man["avatar_prediction"] = pred
+            write_json(work / "manifest.json", man)
+        kling.download(musetalk.wait(pred, cfg), avatar)
+        save("avatar", engine="musetalk", prediction_id=pred)
+    elif todo("avatar", avatar):
         still = asset(cfg["video"]["presenter_still"])
         if not still.exists():
             raise PipelineError(f"{still} is missing. Run `rd stills` (or save your Kling presenter still there).")
@@ -177,13 +234,13 @@ def cmd_run(args, cfg) -> None:
             log(f"[dry-run] Kling avatar ({kc['avatar_mode']}): {secs:.0f}s" + (f", resume task {task}" if task else ""))
             return
         if not task or "avatar" in force:
-            prompt = re.search(r"## PROMPT\n```\n(.*?)\n```", (PROMPTS / "03_talking_avatar.ART.md").read_text(), re.S).group(1)
+            prompt = _prompt_block("03_talking_avatar.ART.md")
             task = kling.submit(kc["avatar_endpoint"], kling.avatar_payload(still, voice, prompt, cfg), cfg)
             man["avatar_task"] = task
             write_json(work / "manifest.json", man)
         result = kling.wait(kc["avatar_endpoint"], task, cfg)
         kling.download(kling.result_url(result, "videos"), avatar)
-        save("avatar", task_id=task)
+        save("avatar", engine="kling", task_id=task)
     if until < STEPS.index("broll"):
         return
 
@@ -238,6 +295,11 @@ def main(argv=None) -> int:
     s.add_argument("--force", action="store_true")
     s.add_argument("--dry-run", action="store_true")
 
+    b = sub.add_parser("base-clip", help="one-time idle anchor clip for MuseTalk lip-sync")
+    b.add_argument("--from", dest="src", help="import this clip (e.g. made with Muse Video) instead of calling Kling")
+    b.add_argument("--force", action="store_true")
+    b.add_argument("--dry-run", action="store_true")
+
     r = sub.add_parser("run", help="build the video for one edition")
     r.add_argument("--edition", default="morning", help="morning | midday | evening (sets the hook name)")
     src = r.add_mutually_exclusive_group()
@@ -248,13 +310,14 @@ def main(argv=None) -> int:
     r.add_argument("--until", choices=STEPS, help="stop after this step")
     r.add_argument("--force", action="append", choices=STEPS, help="redo a step (repeatable)")
     r.add_argument("--no-broll", action="store_true")
+    r.add_argument("--lipsync", choices=["kling", "musetalk"], help="override [video] lipsync in config.toml")
     r.add_argument("--dry-run", action="store_true", help="show paid calls without making them")
 
     args = p.parse_args(argv)
     load_env()
     cfg = load_config(args.config)
     try:
-        {"clone-voice": cmd_clone_voice, "stills": cmd_stills, "run": cmd_run}[args.cmd](args, cfg)
+        {"clone-voice": cmd_clone_voice, "stills": cmd_stills, "base-clip": cmd_base_clip, "run": cmd_run}[args.cmd](args, cfg)
     except PipelineError as e:
         print(f"[rd] ERROR: {e}", file=sys.stderr)
         return 1

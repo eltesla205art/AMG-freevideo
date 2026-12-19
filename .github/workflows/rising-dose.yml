@@ -3,6 +3,7 @@ name: RISING Dose video
 # Scheduled runs only happen when the repository variable RISING_DOSE_AUTORUN is "true"
 # (Settings → Secrets and variables → Actions → Variables), so nothing spends credits by surprise.
 # Required secrets: FISH_API_KEY, FISH_VOICE_ID, KLING_ACCESS_KEY, KLING_SECRET_KEY, ANTHROPIC_API_KEY.
+# For MuseTalk lip-sync also REPLICATE_API_TOKEN (and a committed assets/anchor/base_clip_9x16.mp4).
 on:
   schedule:
     - cron: '20 12 * * *'   # 08:20 New York (EDT) — The Morning Rise
@@ -17,6 +18,11 @@ on:
       match:
         description: 'Optional: pick the newest post whose title contains this text'
         required: false
+      lipsync:
+        description: 'Lip-sync engine (default: config.toml, or the RISING_DOSE_LIPSYNC variable)'
+        type: choice
+        options: [default, kling, musetalk]
+        default: default
       no_broll:
         description: 'Skip Kling b-roll cutaways'
         type: boolean
@@ -49,6 +55,8 @@ jobs:
           KLING_ACCESS_KEY: ${{ secrets.KLING_ACCESS_KEY }}
           KLING_SECRET_KEY: ${{ secrets.KLING_SECRET_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
+          LIPSYNC: ${{ (inputs.lipsync && inputs.lipsync != 'default') && inputs.lipsync || vars.RISING_DOSE_LIPSYNC }}
           EDITION: ${{ inputs.edition || (github.event.schedule == '20 16 * * *' && 'midday' || 'morning') }}
           MATCH: ${{ inputs.match }}
           NO_BROLL: ${{ inputs.no_broll && 'yes' || '' }}
@@ -56,6 +64,7 @@ jobs:
           args=(--edition "$EDITION" --out outputs/run)
           [ -n "$MATCH" ] && args+=(--match "$MATCH")
           [ -n "$NO_BROLL" ] && args+=(--no-broll)
+          [ -n "$LIPSYNC" ] && args+=(--lipsync "$LIPSYNC")
           ./rd run "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()

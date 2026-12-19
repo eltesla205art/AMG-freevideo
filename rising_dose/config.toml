@@ -49,13 +49,33 @@ human_fidelity = 0.9          # kling-v2-1 only, with image_reference = "subject
 # Your "RISING Dose Anchor" character (created in the Kling app account). Leave "" if your
 # API key belongs to a different Kling account; the face reference image is still used.
 element_id = "324057672304532"
+# Image-to-video, used once by `rd base-clip` for the MuseTalk idle clip.
+i2v_endpoint = "/v1/videos/image2video"
+i2v_model = "kling-v2-5-turbo"
+i2v_mode = "pro"
+i2v_seconds = 10              # 5 or 10
 t2v_endpoint = "/v1/videos/text2video"
 t2v_model = "kling-v2-5-turbo"  # "kling-v2-5-turbo", "kling-v2-6" or "kling-v3"
 t2v_mode = "std"              # "std" 720p, "pro" 1080p
 poll_seconds = 15
 timeout_minutes = 40
 
+[musetalk]
+# MuseTalk lip-sync on Replicate (used when [video] lipsync = "musetalk").
+# Needs REPLICATE_API_TOKEN in .env / repository secrets.
+model = "douwantech/musetalk"
+version = "5501004e78525e4bbd9fa20d1e75ad51fddce5a274bec07b9b16d685e34eeaf8"   # "" = latest
+video_field = ""              # "" = read from the model's schema
+audio_field = ""
+extra_inputs = { fps = 25 }   # passed through as model inputs (e.g. bbox_shift = 0)
+poll_seconds = 10
+timeout_minutes = 40
+
 [video]
+# Talking-avatar engine: "kling" = Kling Avatar animates the presenter still (default);
+# "musetalk" = MuseTalk re-lips the reusable base clip to each voiceover (run `rd base-clip` once).
+lipsync = "kling"
+base_clip = "assets/anchor/base_clip_9x16.mp4"          # created by `rd base-clip`
 presenter_still = "assets/anchor/presenter_9x16.png"   # created by `rd stills`
 fps = 30
 intro_seconds = 1.8

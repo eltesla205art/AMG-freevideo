@@ -11,6 +11,7 @@ Substack RSS ─► Claude (ART prompt 01) ─► script.json
                        Fish Audio TTS ◄──┘ (your cloned voice) ─► voice.mp3
                        Fish Audio ASR ─► words.json ─► captions_*.ass
    presenter_9x16.png + voice.mp3 ─► Kling Avatar (lip-sync) ─► avatar.mp4
+     or base_clip_9x16.mp4 (looped) + voice.mp3 ─► MuseTalk on Replicate ─► avatar.mp4
            script b-roll prompts ─► Kling text-to-video ─► broll_*.mp4
                                    ffmpeg ─► final_9x16.mp4, final_16x9.mp4
 ```
@@ -24,6 +25,7 @@ All prompts follow the **ART framework** (Act, Request, Terms) and live in `prom
 | `02_avatar_stills.ART.md` | The three Kling anchor stills, with the identity lock |
 | `03_talking_avatar.ART.md` | Motion and lip-sync direction for Kling Avatar |
 | `04_voice_recording_script.md` | What to record for the Fish Audio voice clone |
+| `05_base_clip.ART.md` | The idle anchor clip MuseTalk re-lips (only for `lipsync = "musetalk"`) |
 
 ## One-time setup
 
@@ -52,6 +54,24 @@ All prompts follow the **ART framework** (Act, Request, Terms) and live in `prom
    Check the faces. If one drifts, re-run it with `./rd stills --only presenter_9x16 --force`.
    Commit `assets/anchor/presenter_9x16.png` so the scheduled job can use it.
 
+6. **Optional: MuseTalk lip-sync instead of Kling Avatar.** Kling Avatar is the largest cost
+   per video. [MuseTalk](https://github.com/TMElyralab/MuseTalk) can replace it: it redraws only
+   the mouth of an existing video, so you make one idle clip of the anchor once and MuseTalk
+   re-lips it to every voiceover (about $0.05 a run on Replicate).
+   ```
+   ./rd base-clip --dry-run            # one Kling image-to-video job from presenter_9x16.png
+   ./rd base-clip                      # writes assets/anchor/base_clip_9x16.mp4
+   ./rd base-clip --from my_clip.mp4 --force   # or import a clip made elsewhere (e.g. Muse Video)
+   ```
+   The clip should show you calm and front-on with your mouth closed (see `prompts/05_base_clip.ART.md`).
+   It is played forward then backward to fill each voiceover. Commit it, add `REPLICATE_API_TOKEN`
+   to `.env`, and try one edition with `./rd run --edition morning --lipsync musetalk`. When you like
+   the result, set `lipsync = "musetalk"` in `config.toml`.
+
+   Trade-offs: MuseTalk redraws the mouth at 256×256, so lips can look a little softer than Kling's
+   and may jitter slightly. Its code is MIT; its FAQ asks that commercial use of the 1.5 weights be
+   confirmed with the maintainers of the HDTF dataset they were trained on.
+
 ## Every edition (Phase 3)
 
 ```
@@ -60,6 +80,7 @@ All prompts follow the **ART framework** (Act, Request, Terms) and live in `prom
 ./rd run --edition midday --match "Midday"    # newest post whose title contains "Midday"
 ./rd run --script-file examples/morning_rise_example.txt   # skip Claude, use a written script
 ./rd run --edition-file today.md              # edition text from a file instead of RSS
+./rd run --edition morning --lipsync musetalk # MuseTalk instead of Kling Avatar for this run
 ```
 
 Output goes to `outputs/<date>-<edition>/`: `final_9x16.mp4`, `final_16x9.mp4`,
@@ -81,7 +102,9 @@ and on demand (**Actions → RISING Dose video → Run workflow**). The finished
 attached to the run as an artifact.
 
 1. Add repository secrets: `FISH_API_KEY`, `FISH_VOICE_ID`, `KLING_ACCESS_KEY`,
-   `KLING_SECRET_KEY`, `ANTHROPIC_API_KEY`.
+   `KLING_SECRET_KEY`, `ANTHROPIC_API_KEY` (and `REPLICATE_API_TOKEN` for MuseTalk).
+   To use MuseTalk on scheduled runs, set `lipsync = "musetalk"` in `config.toml` or the repository
+   variable `RISING_DOSE_LIPSYNC = musetalk`. Manual runs also have a lip-sync choice.
 2. Commit `assets/anchor/presenter_9x16.png` and your logo files.
 3. Run it manually once and check the result.
 4. Turn on the schedule: add the repository **variable** `RISING_DOSE_AUTORUN = true`.
@@ -94,6 +117,7 @@ attached to the run as an artifact.
 | Voiceover (~700 bytes) | Fish Audio `s2.1-pro` | ~$0.01 (free on `s2.1-pro-free`) |
 | Captions (~60 s) | Fish Audio `transcribe-1-pro` | <$0.01 |
 | Talking avatar (~60 s) | Kling Avatar | the largest cost; see your Kling API pricing |
+| or lip-sync (~60 s) | MuseTalk on Replicate | ~$0.05 per run (plus one Kling base clip, once) |
 | B-roll (3 × 5 s) | Kling text-to-video | optional |
 
 ## Kling API notes (checked against kling.ai/document-api on 2026-10-15)

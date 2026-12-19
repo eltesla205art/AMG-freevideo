@@ -145,6 +145,19 @@ def broll_payload(prompt: str, aspect: str, cfg: dict) -> dict:
     }
 
 
+def i2v_payload(image: Path, prompt: str, negative: str, cfg: dict) -> dict:
+    """Image-to-video, used once by `rd base-clip` for the idle anchor clip MuseTalk re-lips."""
+    kc = cfg["kling"]
+    return {
+        "model_name": kc["i2v_model"],
+        "image": image_b64(image),
+        "prompt": prompt[:2500],
+        "negative_prompt": negative[:2500],
+        "duration": str(kc["i2v_seconds"]),
+        "mode": kc["i2v_mode"],
+    }
+
+
 def result_url(result: dict, kind: str) -> str:
     items = result.get(kind) or []
     if not items or not items[0].get("url"):
